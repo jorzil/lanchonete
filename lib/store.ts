@@ -5,7 +5,7 @@ export * from '@/lib/data'
 // These require React and must only be used in Client Components.
 import { useState, useEffect } from 'react'
 import type { Order } from '@/lib/data'
-import { MENU, formatCurrency } from '@/lib/data'
+import { formatCurrency, nomeIngrediente } from '@/lib/data'
 
 export function usePersistedState<T>(key: string, defaultValue: T): [T, (value: T | ((prev: T) => T)) => void] {
   const [state, setState] = useState<T>(defaultValue)
@@ -39,13 +39,13 @@ export function generateWhatsAppMessage(order: Order): string {
     if (item.customization) {
       const c = item.customization
       lines.push(`   📏 Tamanho: ${c.size}`)
-      if (c.bread)         { const b = MENU.breads.find((x) => x.key === c.bread); lines.push(`   🍞 Pão: ${b?.name || c.bread}`) }
-      if (c.meat)          { const m = MENU.meats.find((x) => x.key === c.meat);   lines.push(`   🥩 Carne: ${m?.name || c.meat}`) }
-      if (c.cheeses.length) { const n = c.cheeses.map((k) => MENU.cheeses.find((x) => x.key === k)?.name || k).join(', '); lines.push(`   🧀 Queijo: ${n}${c.cheeses.length > 1 ? ' (em dobro)' : ''}`) }
-      if (c.salads.length)  lines.push(`   🥗 Saladas: ${c.salads.map((k) => MENU.salads.find((x) => x.key === k)?.name || k).join(', ')}`)
-      if (c.sauces.length)  lines.push(`   🥫 Molhos: ${c.sauces.map((k) => MENU.sauces.find((x) => x.key === k)?.name || k).join(', ')}`)
+      if (c.bread)         lines.push(`   🍞 Pão: ${nomeIngrediente('bread', c.bread)}`)
+      if (c.meat)          lines.push(`   🥩 Carne: ${nomeIngrediente('meat', c.meat)}`)
+      if (c.cheeses.length) { const n = c.cheeses.map((k) => nomeIngrediente('cheese', k)).join(', '); lines.push(`   🧀 Queijo: ${n}${c.cheeses.length > 1 ? ' (em dobro)' : ''}`) }
+      if (c.salads.length)  lines.push(`   🥗 Saladas: ${c.salads.map((k) => nomeIngrediente('salad', k)).join(', ')}`)
+      if (c.sauces.length)  lines.push(`   🥫 Molhos: ${c.sauces.map((k) => nomeIngrediente('sauce', k)).join(', ')}`)
       const ex = Object.entries(c.extras).filter(([, q]) => q > 0)
-      if (ex.length) lines.push(`   ➕ Extras: ${ex.map(([k, q]) => `${MENU.extras.find((x) => x.key === k)?.name || k} x${q}`).join(', ')}`)
+      if (ex.length) lines.push(`   ➕ Extras: ${ex.map(([k, q]) => `${nomeIngrediente('extra', k)} x${q}`).join(', ')}`)
     }
     lines.push(`   💰 ${formatCurrency(item.price * item.quantity)}`)
   })

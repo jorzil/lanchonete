@@ -1,6 +1,6 @@
 import type { CartItem, Order } from '@/lib/data'
 import { resumoBowl } from '@/lib/bowls'
-import { MENU, formatCurrency } from '@/lib/data'
+import { MENU, formatCurrency, nomeIngrediente } from '@/lib/data'
 
 export const WHATSAPP_NUMBER = '5533984619205'
 
@@ -61,15 +61,15 @@ export function generateOrderMessage(order: Order): string {
     if (item.customization) {
       const c = item.customization
       lines.push(`   🥖 Tamanho: ${c.size}`)
-      if (c.meat) { const meat = MENU.meats.find((m) => m.key === c.meat); lines.push(`   🥩 Carne: ${meat?.name || c.meat}`) }
+      if (c.meat) lines.push(`   🥩 Carne: ${nomeIngrediente('meat', c.meat)}`)
       if (c.cheeses && c.cheeses.length > 0) {
-        const cheeseNames = c.cheeses.map((ck) => MENU.cheeses.find((ch) => ch.key === ck)?.name || ck).join(', ')
+        const cheeseNames = c.cheeses.map((ck) => nomeIngrediente('cheese', ck)).join(', ')
         lines.push(`   🧀 Queijo: ${cheeseNames}${c.cheeses.length > 1 ? ' (em dobro)' : ''}`)
       }
-      if (c.salads && c.salads.length > 0) { lines.push(`   🥗 Saladas: ${c.salads.map((s) => MENU.salads.find((sl) => sl.key === s)?.name || s).join(', ')}`) } else { lines.push('   🥗 Saladas: Sem salada') }
-      if (c.sauces && c.sauces.length > 0) { lines.push(`   🥫 Molhos: ${c.sauces.map((s) => MENU.sauces.find((sc) => sc.key === s)?.name || s).join(', ')}`) } else { lines.push('   🥫 Molhos: Sem molho') }
+      if (c.salads && c.salads.length > 0) { lines.push(`   🥗 Saladas: ${c.salads.map((s) => nomeIngrediente('salad', s)).join(', ')}`) } else { lines.push('   🥗 Saladas: Sem salada') }
+      if (c.sauces && c.sauces.length > 0) { lines.push(`   🥫 Molhos: ${c.sauces.map((s) => nomeIngrediente('sauce', s)).join(', ')}`) } else { lines.push('   🥫 Molhos: Sem molho') }
       const extras = Object.entries(c.extras || {}).filter(([, qty]) => qty > 0)
-      if (extras.length > 0) lines.push(`   ➕ Extras: ${extras.map(([key, qty]) => { const extra = MENU.extras.find((e) => e.key === key); const price = c.size === '15cm' ? extra?.price15cm : extra?.price30cm; return `${extra?.name || key} x${qty} (+${formatCurrency((price || 0) * qty)})` }).join(', ')}`)
+      if (extras.length > 0) lines.push(`   ➕ Extras: ${extras.map(([key, qty]) => { const extra = MENU.extras.find((e) => e.key === key); const price = c.size === '15cm' ? extra?.price15cm : extra?.price30cm; return `${nomeIngrediente('extra', key)} x${qty} (+${formatCurrency((price || 0) * qty)})` }).join(', ')}`)
       if (c.notes) lines.push(`   📝 Obs: ${c.notes}`)
     }
     lines.push(`   💰 Valor: ${formatCurrency(item.price * item.quantity)}`)
@@ -129,9 +129,9 @@ export function formatCartForWhatsApp(items: CartItem[], total: number, address?
     if (item.customization) {
       const c = item.customization
       lines.push(`  Tamanho: ${c.size}`)
-      if (c.meat) { const meat = MENU.meats.find((m) => m.key === c.meat); lines.push(`  🥩 ${meat?.name || c.meat}`) }
+      if (c.meat) lines.push(`  🥩 ${nomeIngrediente('meat', c.meat)}`)
       if (c.cheeses && c.cheeses.length > 0) {
-        const cheeseNames = c.cheeses.map((ck) => MENU.cheeses.find((ch) => ch.key === ck)?.name || ck).join(', ')
+        const cheeseNames = c.cheeses.map((ck) => nomeIngrediente('cheese', ck)).join(', ')
         lines.push(`  🧀 ${cheeseNames}${c.cheeses.length > 1 ? ' (em dobro)' : ''}`)
       }
     }

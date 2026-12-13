@@ -1,6 +1,7 @@
 'use client'
 
 import { resumoBowl } from '@/lib/bowls'
+import { useIngredientsCatalog } from '@/lib/ingredients-catalog'
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
@@ -14,7 +15,7 @@ import { Footer } from '@/components/layout/footer'
 import { OrderBumpSuggestions } from '@/components/cart/order-bump-suggestions'
 import { fbTrack } from '@/components/analytics/meta-pixel'
 import { useCart } from '@/contexts/cart-context'
-import { formatCurrency, generateOrderNumber, MENU, type PaymentMethod, type Order } from '@/lib/store'
+import { formatCurrency, generateOrderNumber, nomeIngrediente, type PaymentMethod, type Order } from '@/lib/store'
 import { generateOrderMessage, openWhatsApp } from '@/lib/whatsapp'
 import { addOrder } from '@/lib/orders-storage'
 import { supabaseConfigured } from '@/lib/supabase'
@@ -41,9 +42,9 @@ const PAYMENT_OPTIONS = [
 
 function customizationLabel(c: NonNullable<import('@/lib/store').CartItem['customization']>): string {
   const parts: string[] = [c.size]
-  if (c.meat) { const m = MENU.meats.find((m) => m.key === c.meat); if (m) parts.push(m.name) }
+  if (c.meat) parts.push(nomeIngrediente('meat', c.meat))
   if (c.cheeses && c.cheeses.length > 0) {
-    const names = c.cheeses.map((ck) => MENU.cheeses.find((ch) => ch.key === ck)?.name || ck).join(', ')
+    const names = c.cheeses.map((ck) => nomeIngrediente('cheese', ck)).join(', ')
     parts.push(c.cheeses.length > 1 ? `${names} (em dobro)` : names)
   }
   return parts.join(' • ')
@@ -70,6 +71,8 @@ function Section({ title, icon, children }: { title: string; icon?: React.ReactN
 }
 
 export default function CheckoutPage() {
+  // Carrega o catálogo editado pela loja para os nomes saírem certos.
+  useIngredientsCatalog()
   const router = useRouter()
   const { items, subtotal, total, deliveryFee, coupon, clearCart, setDeliveryFee, applyCoupon, removeCoupon, removeItem } = useCart()
   const [form, setForm] = useState<FormData>({

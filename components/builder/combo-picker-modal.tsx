@@ -3,9 +3,10 @@
 import { useState, useEffect, useMemo } from 'react'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
-import { MENU, formatCurrency, effectivePrice, type Product } from '@/lib/data'
+import { formatCurrency, effectivePrice, type Product } from '@/lib/data'
 import { useCart } from '@/contexts/cart-context'
-import { fetchDisabledIngredients, ingKey } from '@/lib/ingredients-availability'
+import { ingKey } from '@/lib/ingredients-availability'
+import { useIngredientsCatalog } from '@/lib/ingredients-catalog'
 import { fetchEffectiveCatalog, availableByCategory, type EffectiveCatalog } from '@/lib/effective-products'
 import { toast } from 'sonner'
 
@@ -21,13 +22,13 @@ export function ComboPickerModal({ product, onClose }: ComboPickerModalProps) {
   const [bread, setBread] = useState<string>('')
   const [cookie, setCookie] = useState<string>('')
   const [refri, setRefri] = useState<string>('')
-  const [disabled, setDisabled] = useState<Set<string>>(new Set())
+  // Cardápio com o que a loja editou no admin.
+  const { menu, disabled } = useIngredientsCatalog()
   const [catalog, setCatalog] = useState<EffectiveCatalog>({ products: [], disabled: new Set() })
   const { addItem } = useCart()
 
   useEffect(() => {
     if (product) {
-      fetchDisabledIngredients().then(setDisabled)
       // Catálogo vigente: sem isto o combo mostrava cookie que o admin já tinha
       // desativado em Produtos, e escondia os cookies criados por ele.
       fetchEffectiveCatalog().then(setCatalog)
@@ -38,7 +39,7 @@ export function ComboPickerModal({ product, onClose }: ComboPickerModalProps) {
   const wantsCookie = !product?.comboItems || product.comboItems.includes('cookie')
   const wantsRefri = !product?.comboItems || product.comboItems.includes('refri')
 
-  const availBreads = useMemo(() => MENU.breads.filter((b) => !disabled.has(ingKey('bread', b.key))), [disabled])
+  const availBreads = useMemo(() => menu.breads.filter((b) => !disabled.has(ingKey('bread', b.key))), [menu, disabled])
   const COOKIES = useMemo(
     () => (wantsCookie ? availableByCategory(catalog, 'cookies') : []),
     [catalog, wantsCookie]
@@ -72,7 +73,7 @@ export function ComboPickerModal({ product, onClose }: ComboPickerModalProps) {
     // Cookie/bebida só são obrigatórios se houver opção disponível (não esgotada)
     if (COOKIES.length > 0 && !cookie) { toast.error('Escolha o cookie.'); return }
     if (LATAS.length > 0 && !refri) { toast.error('Escolha a bebida.'); return }
-    const breadObj = MENU.breads.find(b => b.key === bread)
+    const breadObj = menu.breads.find(b => b.key === bread)
     const cookieObj = COOKIES.find(c => c.id === cookie)
     const refriObj = LATAS.find(r => r.id === refri)
     const parts = [

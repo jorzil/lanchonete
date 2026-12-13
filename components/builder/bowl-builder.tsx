@@ -1,18 +1,28 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { X, Plus, Minus, Check, AlertCircle, ChevronLeft, ChevronRight } from 'lucide-react'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { useCart } from '@/contexts/cart-context'
-import { formatCurrency } from '@/lib/store'
-import { fetchDisabledIngredients, bowlIngKey } from '@/lib/ingredients-availability'
+import { formatCurrency, effectivePrice, type Product } from '@/lib/store'
+import { bowlIngKey } from '@/lib/ingredients-availability'
+import { useIngredientsCatalog } from '@/lib/ingredients-catalog'
 import { toast } from 'sonner'
 import {
-  BOWL_BUILDER, type BowlEscolhas, type BowlGroup,
+  type BowlEscolhas, type BowlGroup,
   filtrarBowlConfig, precoBowl, gruposPendentes, alternarOpcao, removerOpcao,
   quantidadeEscolhida, montarBowlPedido, nomeDoBowl,
 } from '@/lib/bowls'
+
+/**
+ * Grupos que a salada pronta ainda deixa escolher.
+ *
+ * Ela já vem montada: base, ingredientes e proteína são da receita. O que
+ * sobra para o cliente é o potinho de molho que acompanha e o que ele quiser
+ * acrescentar por cima.
+ */
+const GRUPOS_DA_PRONTA = ['molho', 'turbine']
 
 /** Emoji por grupo, usado quando a opção não tem um próprio. */
 const GRUPO_EMOJIS: Record<string, string> = {
@@ -55,7 +65,7 @@ interface Step {
 }
 
 /**
- * Montador de salada.
+ * Montador de salada — do zero ou em cima de uma salada pronta.
  *
  * Mesma cara e mesmo caminho do "Monte Seu Sub": um passo por etapa, trilha de
  * progresso no topo, resumo do pedido ao lado e total sempre à vista. Quem já
@@ -63,24 +73,32 @@ interface Step {
  *
  * Os passos saem dos GRUPOS do cardápio, não de uma lista fixa: a composição da
  * salada muda de estação, e a tela tem de acompanhar sem reescrever o fluxo.
+ * Com `product`, a mesma tela serve à salada pronta — só com os passos que
+ * ainda são escolha do cliente.
  */
-export function BowlBuilder({ open, onClose }: { open: boolean; onClose: () => void }) {
+export function BowlBuilder({ open, onClose, product }: {
+  open: boolean
+  onClose: () => void
+  product?: Product | null
+}) {
   const { addItem, openCart } = useCart()
   const [escolhas, setEscolhas] = useState<BowlEscolhas>({})
   const [observacao, setObservacao] = useState('')
   const [step, setStep] = useState(1)
   const [errors, setErrors] = useState<Record<number, boolean>>({})
-  const [disabled, setDisabled] = useState<Set<string>>(new Set())
 
-  useEffect(() => {
-    if (open) fetchDisabledIngredients().then(setDisabled)
-  }, [open])
+  // Cardápio com o que a loja editou no admin; o que ela desligou some daqui.
+  const { bowl, disabled } = useIngredientsCatalog()
 
-  // O que a loja desligou no admin some do montador.
-  const cfg = useMemo(
-    () => filtrarBowlConfig(BOWL_BUILDER, (g, o) => disabled.has(bowlIngKey(g, o))),
-    [disabled],
-  )
+  const cfg = useMemo(() => {
+    const base = product
+      ? {
+          precoBase: effectivePrice(product),
+          grupos: bowl.grupos.filter((g) => GRUPOS_DA_PRONTA.includes(g.id)),
+        }
+      : bowl
+    return filtrarBowlConfig(base, (g, o) => disabled.has(bowlIngKey(g, o)))
+  }, [bowl, disabled, product])
 
   const steps: Step[] = useMemo(() => {
     const grupos: Step[] = cfg.grupos.map((g, i) => ({
@@ -157,16 +175,16 @@ export function BowlBuilder({ open, onClose }: { open: boolean; onClose: () => v
       return
     }
 
-    const bowl = montarBowlPedido(cfg, 'bowl-montado', escolhas, observacao)
-    const nome = nomeDoBowl(bowl)
+    const pedido = montarBowlPedido(cfg, product?.id ?? 'bowl-montado', escolhas, observacao)
+    const nome = product ? product.name : nomeDoBowl(pedido)
     addItem({
-      productId: 'bowl-montado',
+      productId: product?.id ?? 'bowl-montado',
       name: nome,
       price: total,
       quantity: 1,
-      bowl,
+      bowl: pedido,
       notes: observacao.trim() || undefined,
-      image: '🥗',
+      image: product?.image || '🥗',
     })
     toast.success('Salada adicionada ao carrinho!', {
       description: `${nome} — ${formatCurrency(total)}`,
@@ -195,9 +213,9 @@ export function BowlBuilder({ open, onClose }: { open: boolean; onClose: () => v
             <DialogTitle className="text-gray-900 text-lg font-black flex items-center gap-2.5">
               <div className="w-9 h-9 rounded-xl bg-lime-50 flex items-center justify-center text-xl shrink-0">🥗</div>
               <div>
-                <div className="leading-tight">Monte Sua Salada</div>
+                <div className="leading-tight">{product ? product.name : 'Monte Sua Salada'}</div>
                 <div className="text-[11px] font-normal text-gray-400 leading-tight mt-0.5">
-                  Bowl de salada · {formatCurrency(total)}
+                  {product ? 'Escolha o molho e turbine' : 'Bowl de salada'} · {formatCurrency(total)}
                 </div>
               </div>
             </DialogTitle>
@@ -448,7 +466,9 @@ export function BowlBuilder({ open, onClose }: { open: boolean; onClose: () => v
               {previewLines.length === 0 ? (
                 <div className="flex flex-col items-center justify-center h-full text-center py-8">
                   <div className="text-4xl mb-2 opacity-20">🥗</div>
-                  <p className="text-gray-300 text-xs font-medium">Monte sua salada</p>
+                  <p className="text-gray-300 text-xs font-medium">
+                    {product ? 'Escolha o molho' : 'Monte sua salada'}
+                  </p>
                 </div>
               ) : (
                 <div className="space-y-1.5">

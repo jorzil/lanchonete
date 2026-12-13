@@ -383,16 +383,25 @@ export function generateOrderNumber(): string {
   return `MS-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).substring(2, 5).toUpperCase()}`
 }
 
-const _extrasMap = new Map(MENU.extras.map((e) => [e.key, e]))
-const _saucesMap = new Map(MENU.sauces.map((s) => [s.key, s]))
-
-export function calculateSubTotal(customization: SubCustomization): number {
+/**
+ * Preço do sub montado.
+ *
+ * Recebe o cardápio porque a loja pode ter mudado preço de molho ou de
+ * adicional no admin: cobrar pela tabela do código enquanto a tela mostra
+ * outro valor é a pior falha possível aqui.
+ */
+export function calculateSubTotal(
+  customization: SubCustomization,
+  menu: Pick<typeof MENU, 'extras' | 'sauces' | 'freeSauces' | 'saucePrice'> = MENU,
+): number {
+  const extrasMap = new Map(menu.extras.map((e) => [e.key, e]))
+  const saucesMap = new Map(menu.sauces.map((s) => [s.key, s]))
   const is15 = customization.size === '15cm'
   let total = is15 ? 25.9 : 37.9
   const extras = customization.extras ?? {}
   for (const [key, qty] of Object.entries(extras)) {
     if (qty > 0) {
-      const e = _extrasMap.get(key)
+      const e = extrasMap.get(key)
       if (e) total += (is15 ? e.price15cm : e.price30cm) * qty
     }
   }
@@ -402,10 +411,41 @@ export function calculateSubTotal(customization: SubCustomization): number {
   }
   // Os primeiros molhos são cortesia; a partir daí cada um é cobrado.
   const sauces = customization.sauces ?? []
-  for (const key of sauces.slice(MENU.freeSauces)) {
-    total += _saucesMap.get(key)?.price ?? MENU.saucePrice
+  for (const key of sauces.slice(menu.freeSauces)) {
+    total += saucesMap.get(key)?.price ?? menu.saucePrice
   }
   return total
+}
+
+// ─── Nomes dos ingredientes ──────────────────────────────────────────────────
+
+/**
+ * Nomes que vieram do catálogo editado pela loja.
+ *
+ * O carrinho, o WhatsApp e a comanda guardam só a CHAVE do ingrediente e
+ * procuram o nome no cardápio do código. Um item criado no admin não está
+ * lá, e sairia impresso como "picanha-grelhada". Este registro é preenchido
+ * assim que o catálogo carrega e cobre esse buraco.
+ */
+const _nomesRegistrados = new Map<string, string>()
+
+export function registrarNomesIngredientes(pares: Iterable<[string, string]>): void {
+  for (const [chave, nome] of pares) if (nome) _nomesRegistrados.set(chave, nome)
+}
+
+const _nomesDoCodigo: Record<string, Map<string, string>> = {
+  bread: new Map(MENU.breads.map((b) => [b.key, b.name])),
+  meat: new Map(MENU.meats.map((m) => [m.key, m.name])),
+  cheese: new Map(MENU.cheeses.map((c) => [c.key, c.name])),
+  salad: new Map(MENU.salads.map((s) => [s.key, s.name])),
+  sauce: new Map(MENU.sauces.map((s) => [s.key, s.name])),
+  extra: new Map(MENU.extras.map((e) => [e.key, e.name])),
+}
+
+/** Nome de um ingrediente: o editado, senão o do código, senão a chave. */
+export function nomeIngrediente(grupo: string, key: string): string {
+  if (!key) return ''
+  return _nomesRegistrados.get(`${grupo}:${key}`) ?? _nomesDoCodigo[grupo]?.get(key) ?? key
 }
 
 export function formatPaymentMethod(method: PaymentMethod): string {

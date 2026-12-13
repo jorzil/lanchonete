@@ -1,6 +1,7 @@
 "use client"
 
 import { resumoBowl } from "@/lib/bowls"
+import { useIngredientsCatalog } from '@/lib/ingredients-catalog'
 import { useEffect, useMemo, useRef, useState } from "react"
 import { Search, ChevronLeft, ChevronRight, Eye, MapPin, Phone, FileText, Inbox, Trash2, Bell, Wifi, WifiOff, Printer, Copy, Check } from "lucide-react"
 import { Card } from "@/components/ui/card"
@@ -8,7 +9,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { cn } from "@/lib/utils"
-import { formatCurrency, effectivePrice, MENU, PRODUCTS, ORDER_SOURCE_LABELS, type Order, type OrderStatus, type OrderSource, type CartItem } from "@/lib/store"
+import { formatCurrency, effectivePrice, nomeIngrediente, PRODUCTS, ORDER_SOURCE_LABELS, type Order, type OrderStatus, type OrderSource, type CartItem } from "@/lib/store"
 import { PAYMENT_LABELS } from "@/lib/mock-orders"
 import { loadOrders, saveOrders, setOrdersStorageFailureHandler } from "@/lib/orders-storage"
 import { supabase, supabaseConfigured } from "@/lib/supabase"
@@ -159,12 +160,8 @@ function beep() {
 
 // ─── Detalhes do item (ingredientes do sub pronto + personalização) ──────────
 const _prodById = new Map(PRODUCTS.map((p) => [p.id, p]))
-const _breadNames = new Map(MENU.breads.map((b) => [b.key, b.name]))
-const _meatNames = new Map(MENU.meats.map((m) => [m.key, m.name]))
-const _cheeseNames = new Map(MENU.cheeses.map((c) => [c.key, c.name]))
-const _saladNames = new Map(MENU.salads.map((s) => [s.key, s.name]))
-const _sauceNames = new Map(MENU.sauces.map((s) => [s.key, s.name]))
-const _extraNames = new Map(MENU.extras.map((e) => [e.key, e.name]))
+// Nomes pelo registro do catálogo, para o que a loja criou ou renomeou no
+// admin não aparecer aqui como a chave crua.
 
 function buildItemDetails(item: CartItem): string[] {
   const lines: string[] = []
@@ -176,17 +173,17 @@ function buildItemDetails(item: CartItem): string[] {
   if (item.bowl) lines.push(...resumoBowl(item.bowl).split("\n"))
   const c = item.customization
   if (c) {
-    if (c.bread) lines.push(`Pão: ${_breadNames.get(c.bread) ?? c.bread}`)
-    if (c.meat) lines.push(`Carne: ${_meatNames.get(c.meat) ?? c.meat}`)
-    if (c.cheeses?.length) lines.push(`Queijos: ${c.cheeses.map((k) => _cheeseNames.get(k) ?? k).join(", ")}`)
+    if (c.bread) lines.push(`Pão: ${nomeIngrediente('bread', c.bread)}`)
+    if (c.meat) lines.push(`Carne: ${nomeIngrediente('meat', c.meat)}`)
+    if (c.cheeses?.length) lines.push(`Queijos: ${c.cheeses.map((k) => nomeIngrediente('cheese', k)).join(", ")}`)
     if (c.salads?.length) {
       const salads = c.salads.filter((s) => s !== "salada-completa")
       if (c.salads.includes("salada-completa")) lines.push("Saladas: Salada Completa")
-      else if (salads.length) lines.push(`Saladas: ${salads.map((k) => _saladNames.get(k) ?? k).join(", ")}`)
+      else if (salads.length) lines.push(`Saladas: ${salads.map((k) => nomeIngrediente('salad', k)).join(", ")}`)
     }
-    if (c.sauces?.length) lines.push(`Molhos: ${c.sauces.map((k) => _sauceNames.get(k) ?? k).join(", ")}`)
+    if (c.sauces?.length) lines.push(`Molhos: ${c.sauces.map((k) => nomeIngrediente('sauce', k)).join(", ")}`)
     const extras = Object.entries(c.extras ?? {}).filter(([, q]) => q > 0)
-    if (extras.length) lines.push(`Adicionais: ${extras.map(([k, q]) => `${_extraNames.get(k) ?? k} x${q}`).join(", ")}`)
+    if (extras.length) lines.push(`Adicionais: ${extras.map(([k, q]) => `${nomeIngrediente('extra', k)} x${q}`).join(", ")}`)
     if (c.notes) lines.push(`Obs: ${c.notes}`)
   } else if (item.notes) {
     lines.push(item.notes)
@@ -201,6 +198,8 @@ function formatDate(iso: string) {
 }
 
 export default function PedidosPage() {
+  // Carrega o catálogo editado pela loja para os nomes saírem certos.
+  useIngredientsCatalog()
   const [orders, setOrders] = useState<Order[]>([])
   const [loaded, setLoaded] = useState(false)
   const [statusFilter, setStatusFilter] = useState<OrderStatus | "todos" | "excluidos">("todos")

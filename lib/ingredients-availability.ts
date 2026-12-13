@@ -23,28 +23,6 @@ export function bowlIngKey(grupoId: string, opcaoId: string): string {
   return ingKey('bowl', `${grupoId}:${opcaoId}`)
 }
 
-export async function fetchDisabledIngredients(): Promise<Set<string>> {
-  try {
-    const res = await fetch('/api/ingredients', { cache: 'no-store' })
-    if (res.ok) {
-      const data = await res.json()
-      return new Set<string>(Array.isArray(data.disabled) ? data.disabled : [])
-    }
-  } catch {}
-  return new Set<string>()
-}
-
-export async function patchDisabledIngredients(disabled: string[]): Promise<string[]> {
-  try {
-    const res = await fetch('/api/ingredients', {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ disabled }),
-    })
-    if (res.ok) {
-      const data = await res.json()
-      return Array.isArray(data.disabled) ? data.disabled : disabled
-    }
-  } catch {}
-  return disabled
-}
+// Quem lê e grava a lista é `lib/ingredients-catalog.ts`, junto com o resto do
+// cardápio editado pela loja: duas portas para o mesmo registro acabariam
+// discordando uma da outra.

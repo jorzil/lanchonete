@@ -1,6 +1,7 @@
 'use client'
 
 import { resumoBowl } from '@/lib/bowls'
+import { useIngredientsCatalog } from '@/lib/ingredients-catalog'
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { Trash2, Plus, Minus, ShoppingBag, Tag, Truck, Store } from 'lucide-react'
@@ -9,7 +10,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
 import { useCart } from '@/contexts/cart-context'
-import { formatCurrency, MENU } from '@/lib/store'
+import { formatCurrency, nomeIngrediente } from '@/lib/store'
 import { pullCoupons, calcCouponDiscount } from '@/lib/coupon-storage'
 import { fetchStoreStatus } from '@/lib/store-status'
 import { pullDeliveryConfig } from '@/lib/delivery-zones'
@@ -17,24 +18,24 @@ import { OrderBumpSuggestions } from '@/components/cart/order-bump-suggestions'
 import { toast } from 'sonner'
 
 // O(1) lookup Maps — built once, never recreated
-const _meatMap   = new Map(MENU.meats.map((m) => [m.key, m.name]))
-const _cheeseMap = new Map(MENU.cheeses.map((c) => [c.key, c.name]))
-const _saladMap  = new Map(MENU.salads.map((s) => [s.key, s.name]))
-const _sauceMap  = new Map(MENU.sauces.map((s) => [s.key, s.name]))
+// Nomes pelo registro do catálogo: item criado no admin não está no cardápio
+// do código e apareceria no carrinho como a chave crua.
 
 function customizationSummary(c: NonNullable<import('@/lib/store').CartItem['customization']>): string {
   const parts: string[] = [c.size]
-  if (c.meat) { const name = _meatMap.get(c.meat); if (name) parts.push(name) }
+  if (c.meat) { parts.push(nomeIngrediente('meat', c.meat)) }
   if (c.cheeses && c.cheeses.length > 0) {
-    const names = c.cheeses.map((ck) => _cheeseMap.get(ck) || ck).join(', ')
+    const names = c.cheeses.map((ck) => nomeIngrediente('cheese', ck)).join(', ')
     parts.push(c.cheeses.length > 1 ? `${names} (em dobro)` : names)
   }
-  if (c.salads.length > 0) parts.push(c.salads.map((s) => _saladMap.get(s) || s).join(', '))
-  if (c.sauces.length > 0) parts.push(c.sauces.map((s) => _sauceMap.get(s) || s).join(', '))
+  if (c.salads.length > 0) parts.push(c.salads.map((s) => nomeIngrediente('salad', s)).join(', '))
+  if (c.sauces.length > 0) parts.push(c.sauces.map((s) => nomeIngrediente('sauce', s)).join(', '))
   return parts.join(' • ')
 }
 
 export function CartPanel() {
+  // Carrega o catálogo editado pela loja para os nomes saírem certos.
+  useIngredientsCatalog()
   const { items, isOpen, closeCart, removeItem, updateQuantity, coupon, applyCoupon, removeCoupon, deliveryFee, setDeliveryFee, subtotal, total, itemCount } = useCart()
   const [couponInput, setCouponInput] = useState('')
   const [orderType, setOrderType] = useState<'entrega' | 'retirada'>('entrega')

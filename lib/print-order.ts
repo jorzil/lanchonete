@@ -1,16 +1,13 @@
 import type { Order } from '@/lib/data'
-import { formatCurrency, MENU, PRODUCTS } from '@/lib/data'
+import { formatCurrency, nomeIngrediente, PRODUCTS } from '@/lib/data'
 
 // Produto por id → para listar os ingredientes (descrição) dos subs prontos
 const PRODUCT_BY_ID = new Map(PRODUCTS.map((p) => [p.id, p]))
 
 // Mapas chave → nome legível para o cupom
-const BREAD_NAMES = new Map(MENU.breads.map((b) => [b.key, b.name]))
-const MEAT_NAMES = new Map(MENU.meats.map((m) => [m.key, m.name]))
-const CHEESE_NAMES = new Map(MENU.cheeses.map((c) => [c.key, c.name]))
-const SALAD_NAMES = new Map(MENU.salads.map((s) => [s.key, s.name]))
-const SAUCE_NAMES = new Map(MENU.sauces.map((s) => [s.key, s.name]))
-const EXTRA_NAMES = new Map(MENU.extras.map((e) => [e.key, e.name]))
+// Os nomes vêm do registro do catálogo: ingrediente criado ou renomeado no
+// admin não existe no cardápio do código e sairia na comanda como a chave
+// crua ("picanha-grelhada").
 
 export interface PrintJob {
   id: string
@@ -133,10 +130,10 @@ export function generateReceiptHTML(order: Order, settings: PrintSettings): stri
     }
     if (item.customization) {
       const c = item.customization
-      if (c.bread) base.push(`Pao: ${BREAD_NAMES.get(c.bread) ?? c.bread}`)
-      if (c.meat) base.push(`Carne: ${MEAT_NAMES.get(c.meat) ?? c.meat}`)
+      if (c.bread) base.push(`Pao: ${nomeIngrediente('bread', c.bread)}`)
+      if (c.meat) base.push(`Carne: ${nomeIngrediente('meat', c.meat)}`)
       if (c.cheeses?.length) {
-        const nomes = c.cheeses.map((k) => CHEESE_NAMES.get(k) ?? k)
+        const nomes = c.cheeses.map((k) => nomeIngrediente('cheese', k))
         // Do segundo queijo em diante e adicional pago — vai em destaque.
         base.push(`Queijos: ${nomes[0]}`)
         if (nomes.length > 1) extrasLinhas.push(`QUEIJO EXTRA: ${nomes.slice(1).join(', ')}`)
@@ -144,14 +141,14 @@ export function generateReceiptHTML(order: Order, settings: PrintSettings): stri
       if (c.salads?.length) {
         const salads = c.salads.filter((s) => s !== 'salada-completa')
         if (c.salads.includes('salada-completa')) base.push('Saladas: Salada Completa')
-        else if (salads.length) base.push(`Saladas: ${salads.map((k) => SALAD_NAMES.get(k) ?? k).join(', ')}`)
+        else if (salads.length) base.push(`Saladas: ${salads.map((k) => nomeIngrediente('salad', k)).join(', ')}`)
       }
       if (c.sauces?.length) {
-        extrasLinhas.push(`MOLHOS: ${c.sauces.map((k) => SAUCE_NAMES.get(k) ?? k).join(', ')}`)
+        extrasLinhas.push(`MOLHOS: ${c.sauces.map((k) => nomeIngrediente('sauce', k)).join(', ')}`)
       }
       const extras = Object.entries(c.extras ?? {}).filter(([, q]) => q > 0)
       if (extras.length) {
-        extrasLinhas.push(`ADICIONAIS: ${extras.map(([k, q]) => `${EXTRA_NAMES.get(k) ?? k} x${q}`).join(', ')}`)
+        extrasLinhas.push(`ADICIONAIS: ${extras.map(([k, q]) => `${nomeIngrediente('extra', k)} x${q}`).join(', ')}`)
       }
       // A observacao sai da lista de detalhes e ganha linha propria em destaque
       if (c.notes) note = c.notes

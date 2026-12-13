@@ -3,9 +3,10 @@
 import { useState, useEffect, useMemo } from 'react'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
-import { MENU, formatCurrency, effectivePrice, type Product } from '@/lib/data'
+import { formatCurrency, effectivePrice, type Product } from '@/lib/data'
 import { useCart } from '@/contexts/cart-context'
-import { fetchDisabledIngredients, ingKey } from '@/lib/ingredients-availability'
+import { ingKey } from '@/lib/ingredients-availability'
+import { useIngredientsCatalog } from '@/lib/ingredients-catalog'
 import { toast } from 'sonner'
 import { Plus, Minus } from 'lucide-react'
 
@@ -44,21 +45,18 @@ export function BreadPickerModal({ product, onClose }: BreadPickerModalProps) {
   // Molhos: no lanche pronto todo molho é adicional, cobrado por unidade
   const [sauces, setSauces] = useState<string[]>([])
   const [notes, setNotes] = useState<string>('')
-  const [disabled, setDisabled] = useState<Set<string>>(new Set())
+  // Cardápio com o que a loja editou no admin.
+  const { menu, disabled } = useIngredientsCatalog()
   const { addItem } = useCart()
-
-  useEffect(() => {
-    if (product) fetchDisabledIngredients().then(setDisabled)
-  }, [product])
 
   // Trava o tamanho conforme a categoria do produto (subs-15cm / subs-30cm)
   useEffect(() => {
     if (product) setSize(product.category === 'subs-30cm' ? '30cm' : '15cm')
   }, [product])
 
-  const availBreads = useMemo(() => MENU.breads.filter((b) => !disabled.has(ingKey('bread', b.key))), [disabled])
-  const availExtras = useMemo(() => MENU.extras.filter((e) => !disabled.has(ingKey('extra', e.key))), [disabled])
-  const availSauces = useMemo(() => MENU.sauces.filter((s) => !disabled.has(ingKey('sauce', s.key))), [disabled])
+  const availBreads = useMemo(() => menu.breads.filter((b) => !disabled.has(ingKey('bread', b.key))), [menu, disabled])
+  const availExtras = useMemo(() => menu.extras.filter((e) => !disabled.has(ingKey('extra', e.key))), [menu, disabled])
+  const availSauces = useMemo(() => menu.sauces.filter((s) => !disabled.has(ingKey('sauce', s.key))), [menu, disabled])
 
   if (!product) return null
 
@@ -66,13 +64,13 @@ export function BreadPickerModal({ product, onClose }: BreadPickerModalProps) {
   // Honra o preço promocional do produto (tamanho já vem travado pela categoria)
   const basePrice = effectivePrice({ price: selectedSize?.price ?? product.price, promoPrice: product.promoPrice })
   const extrasTotal = Object.entries(extras).reduce((sum, [key, qty]) => {
-    const extra = MENU.extras.find(e => e.key === key)
+    const extra = menu.extras.find(e => e.key === key)
     if (!extra || qty === 0) return sum
     return sum + (size === '15cm' ? extra.price15cm : extra.price30cm) * qty
   }, 0)
   // O sub pronto já vem com o molho da receita: os escolhidos aqui são extras.
   const saucesTotal = sauces.reduce(
-    (sum, key) => sum + (MENU.sauces.find((s) => s.key === key)?.price ?? MENU.saucePrice),
+    (sum, key) => sum + (menu.sauces.find((s) => s.key === key)?.price ?? menu.saucePrice),
     0,
   )
   const total = basePrice + extrasTotal + saucesTotal
@@ -80,8 +78,8 @@ export function BreadPickerModal({ product, onClose }: BreadPickerModalProps) {
   function toggleSauce(key: string) {
     setSauces((prev) => {
       if (prev.includes(key)) return prev.filter((k) => k !== key)
-      if (prev.length >= MENU.maxSauces) {
-        toast.error(`Máximo de ${MENU.maxSauces} molhos.`)
+      if (prev.length >= menu.maxSauces) {
+        toast.error(`Máximo de ${menu.maxSauces} molhos.`)
         return prev
       }
       return [...prev, key]
@@ -104,7 +102,7 @@ export function BreadPickerModal({ product, onClose }: BreadPickerModalProps) {
   function handleAdd() {
     if (!size) { toast.error('Escolha o tamanho.'); return }
     if (!bread) { toast.error('Escolha o tipo de pão.'); return }
-    const breadObj = MENU.breads.find(b => b.key === bread)
+    const breadObj = menu.breads.find(b => b.key === bread)
     const activeExtras = Object.fromEntries(Object.entries(extras).filter(([, q]) => q > 0))
     const obs = notes.trim()
     const noteText = obs ? `Pão: ${breadObj?.name} • Obs: ${obs}` : `Pão: ${breadObj?.name}`
@@ -222,7 +220,7 @@ export function BreadPickerModal({ product, onClose }: BreadPickerModalProps) {
         <div className="mt-4">
           <p className="text-[11px] font-bold text-brand uppercase tracking-[0.18em] mb-1">🥫 Molhos adicionais</p>
           <p className="text-[11px] text-white/30 mb-3">
-            {formatCurrency(MENU.saucePrice)} cada · seu sub já vem com o molho da receita
+            {formatCurrency(menu.saucePrice)} cada · seu sub já vem com o molho da receita
           </p>
           <div className="space-y-2">
             {availSauces.map((sauce) => {
@@ -239,7 +237,7 @@ export function BreadPickerModal({ product, onClose }: BreadPickerModalProps) {
                   <div className="flex-1 min-w-0">
                     <p className="text-[13px] font-bold text-white leading-tight">{sauce.name}</p>
                     <p className="text-[11px] text-brand font-bold">
-                      +{formatCurrency(sauce.price ?? MENU.saucePrice)}
+                      +{formatCurrency(sauce.price ?? menu.saucePrice)}
                     </p>
                   </div>
                   <span className={`h-5 w-5 rounded-full border-2 flex items-center justify-center shrink-0 ${

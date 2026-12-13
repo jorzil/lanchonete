@@ -1,12 +1,13 @@
 'use client'
 
-import { useState, useMemo, useEffect } from 'react'
+import { useState, useMemo } from 'react'
 import { X, Check, ChevronRight, ChevronLeft, AlertCircle, Plus, Minus } from 'lucide-react'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { useCart } from '@/contexts/cart-context'
-import { MENU, formatCurrency, calculateSubTotal, type SubCustomization, type Product } from '@/lib/store'
-import { fetchDisabledIngredients, ingKey } from '@/lib/ingredients-availability'
+import { formatCurrency, calculateSubTotal, type SubCustomization, type Product } from '@/lib/store'
+import { ingKey } from '@/lib/ingredients-availability'
+import { useIngredientsCatalog } from '@/lib/ingredients-catalog'
 import { toast } from 'sonner'
 
 interface SandwichBuilderProps {
@@ -36,13 +37,6 @@ const DEFAULT_CUSTOMIZATION: SubCustomization = {
   notes: '',
 }
 
-const ALL_SALAD_KEYS = MENU.salads.filter((s) => s.key !== 'salada-completa').map((s) => s.key)
-
-const _meatMap   = new Map(MENU.meats.map((m) => [m.key, m]))
-const _cheeseMap = new Map(MENU.cheeses.map((c) => [c.key, c]))
-const _saladMap  = new Map(MENU.salads.filter(s => s.key !== 'salada-completa').map((s) => [s.key, s]))
-const _sauceMap  = new Map(MENU.sauces.map((s) => [s.key, s]))
-const _breadMap  = new Map(MENU.breads.map((b) => [b.key, b]))
 
 const BREAD_GRADIENTS: Record<string, string> = {
   'tradicional': 'from-amber-100 to-amber-200',
@@ -69,23 +63,30 @@ export function SandwichBuilder({ product, open, onClose }: SandwichBuilderProps
   const [step, setStep] = useState(1)
   const [customization, setCustomization] = useState<SubCustomization>({ ...DEFAULT_CUSTOMIZATION })
   const [errors, setErrors] = useState<Record<number, boolean>>({})
-  const [disabled, setDisabled] = useState<Set<string>>(new Set())
 
-  useEffect(() => {
-    if (open) fetchDisabledIngredients().then(setDisabled)
-  }, [open])
+  // Cardápio com o que a loja editou no admin (nomes, preços, itens novos).
+  const { menu, disabled } = useIngredientsCatalog()
 
-  const availBreads  = useMemo(() => MENU.breads.filter((b) => !disabled.has(ingKey('bread', b.key))), [disabled])
-  const availMeats   = useMemo(() => MENU.meats.filter((m) => !disabled.has(ingKey('meat', m.key))), [disabled])
-  const availCheeses = useMemo(() => MENU.cheeses.filter((c) => !disabled.has(ingKey('cheese', c.key))), [disabled])
-  const availSauces  = useMemo(() => MENU.sauces.filter((s) => !disabled.has(ingKey('sauce', s.key))), [disabled])
-  const availExtras  = useMemo(() => MENU.extras.filter((e) => !disabled.has(ingKey('extra', e.key))), [disabled])
-  const availSaladKeys = useMemo(() => ALL_SALAD_KEYS.filter((k) => !disabled.has(ingKey('salad', k))), [disabled])
+  const _breadMap  = useMemo(() => new Map(menu.breads.map((b) => [b.key, b])), [menu])
+  const _meatMap   = useMemo(() => new Map(menu.meats.map((m) => [m.key, m])), [menu])
+  const _cheeseMap = useMemo(() => new Map(menu.cheeses.map((c) => [c.key, c])), [menu])
+  const _saladMap  = useMemo(() => new Map(menu.salads.filter(s => s.key !== 'salada-completa').map((s) => [s.key, s])), [menu])
+  const _sauceMap  = useMemo(() => new Map(menu.sauces.map((s) => [s.key, s])), [menu])
+
+  const availBreads  = useMemo(() => menu.breads.filter((b) => !disabled.has(ingKey('bread', b.key))), [menu, disabled])
+  const availMeats   = useMemo(() => menu.meats.filter((m) => !disabled.has(ingKey('meat', m.key))), [menu, disabled])
+  const availCheeses = useMemo(() => menu.cheeses.filter((c) => !disabled.has(ingKey('cheese', c.key))), [menu, disabled])
+  const availSauces  = useMemo(() => menu.sauces.filter((s) => !disabled.has(ingKey('sauce', s.key))), [menu, disabled])
+  const availExtras  = useMemo(() => menu.extras.filter((e) => !disabled.has(ingKey('extra', e.key))), [menu, disabled])
+  const availSaladKeys = useMemo(
+    () => menu.salads.filter((s) => s.key !== 'salada-completa' && !disabled.has(ingKey('salad', s.key))).map((s) => s.key),
+    [menu, disabled],
+  )
 
   const size = product?.category === 'subs-30cm' ? '30cm' : '15cm'
   const cheeseExtraPrice = size === '15cm' ? 3 : 5
 
-  const total = useMemo(() => calculateSubTotal({ ...customization, size }), [customization, size])
+  const total = useMemo(() => calculateSubTotal({ ...customization, size }, menu), [customization, size, menu])
 
   const isStepValid = (s: number): boolean => {
     if (s === 1) return customization.bread !== ''
@@ -161,13 +162,13 @@ export function SandwichBuilder({ product, open, onClose }: SandwichBuilderProps
     setCustomization((prev) => {
       const set = new Set(prev.sauces)
       if (set.has(key)) { set.delete(key); return { ...prev, sauces: [...set] } }
-      if (set.size >= MENU.maxSauces) return prev
+      if (set.size >= menu.maxSauces) return prev
       return { ...prev, sauces: [...set, key] }
     })
 
   const sauceCount = customization.sauces.length
-  const sauceMax   = MENU.maxSauces
-  const sauceFree  = MENU.freeSauces
+  const sauceMax   = menu.maxSauces
+  const sauceFree  = menu.freeSauces
   /** Molho cobrado = escolhido depois da cota grátis (ou o próximo, se ela acabou). */
   const saucePaid = (key: string) => {
     const i = customization.sauces.indexOf(key)
@@ -203,7 +204,7 @@ export function SandwichBuilder({ product, open, onClose }: SandwichBuilderProps
     })
     Object.entries(customization.extras ?? {}).forEach(([key, qty]) => {
       if (qty > 0) {
-        const e = MENU.extras.find(x => x.key === key)
+        const e = menu.extras.find(x => x.key === key)
         if (e) lines.push({ emoji: '⚡', label: `${e.name} ×${qty}` })
       }
     })
@@ -538,7 +539,7 @@ export function SandwichBuilder({ product, open, onClose }: SandwichBuilderProps
                 <div className="flex items-center justify-between mb-5">
                   <p className="text-sm text-gray-500">
                     <strong>{sauceFree} grátis</strong> · a partir do {sauceFree + 1}º,{' '}
-                    <strong>{formatCurrency(MENU.saucePrice)}</strong> cada
+                    <strong>{formatCurrency(menu.saucePrice)}</strong> cada
                   </p>
                   <div className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full font-black text-sm transition-all ${
                     sauceCount >= sauceMax
@@ -587,7 +588,7 @@ export function SandwichBuilder({ product, open, onClose }: SandwichBuilderProps
                           <span className="font-bold text-base block">{sauce.name}</span>
                           {saucePaid(sauce.key) ? (
                             <span className={`text-xs font-semibold ${disabled ? 'text-gray-300' : 'text-brand'}`}>
-                              + {formatCurrency(sauce.price ?? MENU.saucePrice)}
+                              + {formatCurrency(sauce.price ?? menu.saucePrice)}
                             </span>
                           ) : (
                             <span className={`text-xs font-semibold ${disabled ? 'text-gray-300' : 'text-emerald-600'}`}>

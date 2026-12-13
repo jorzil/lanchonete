@@ -52,15 +52,19 @@ function ImageLightbox({ src, alt, onClose }: { src: string; alt: string; onClos
   )
 }
 
-function ProductCard({ product, onBread, onAdd, onCombo }: {
+function ProductCard({ product, onBread, onAdd, onCombo, onSalada }: {
   product: Product
   onBread: (p: Product) => void
   onAdd: (p: Product) => void
   onCombo: (p: Product) => void
+  onSalada?: (p: Product) => void
 }) {
   const [lightboxOpen, setLightboxOpen] = useState(false)
   const isSub = product.category === 'subs-15cm' || product.category === 'subs-30cm'
   const isCombo = product.category === 'combos'
+  // A salada pronta ainda tem escolha: o molho que acompanha e os adicionais.
+  const isSalada = product.category === 'saladas' && !!onSalada
+  const abrir = () => (isSub ? onBread(product) : isCombo ? onCombo(product) : isSalada ? onSalada!(product) : onAdd(product))
 
   return (
     <>
@@ -110,7 +114,7 @@ function ProductCard({ product, onBread, onAdd, onCombo }: {
 
       <div
         className="p-4 flex flex-col flex-1"
-        onClick={() => isSub ? onBread(product) : isCombo ? onCombo(product) : onAdd(product)}
+        onClick={abrir}
       >
         <div className="flex-1">
           <h3 className="font-bold text-white text-[14px] leading-snug mb-1">{product.name}</h3>
@@ -129,10 +133,10 @@ function ProductCard({ product, onBread, onAdd, onCombo }: {
             )}
           </div>
           <button
-            onClick={(e) => { e.stopPropagation(); isSub ? onBread(product) : isCombo ? onCombo(product) : onAdd(product) }}
+            onClick={(e) => { e.stopPropagation(); abrir() }}
             className="flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 w-full sm:w-auto bg-white/6 hover:bg-brand border border-white/10 hover:border-brand text-white text-[12px] font-bold px-3.5 py-2 rounded-full transition-all duration-200"
           >
-            {isSub ? 'Personalizar' : isCombo ? 'Montar combo' : 'Adicionar'}
+            {isSub ? 'Personalizar' : isCombo ? 'Montar combo' : isSalada ? 'Escolher molho' : 'Adicionar'}
           </button>
         </div>
       </div>
@@ -148,6 +152,7 @@ export default function CardapioPage() {
   const [builderOpen, setBuilderOpen] = useState(false)
   const [breadProduct, setBreadProduct] = useState<Product | null>(null)
   const [bowlOpen, setBowlOpen] = useState(false)
+  const [saladaProduct, setSaladaProduct] = useState<Product | null>(null)
   const [promotions, setPromotions] = useState<Promotion[]>([])
   const [agora, setAgora] = useState(() => new Date())
   const [comboProduct, setComboProduct] = useState<Product | null>(null)
@@ -462,7 +467,7 @@ export default function CardapioPage() {
                     </div>
                     {filtered.filter(p => p.category === 'saladas').map((product, i) => (
                       <div key={product.id} className="h-full animate-slide-up" style={{ animationDelay: `${Math.min((i + 1) * 0.04, 0.25)}s` }}>
-                        <ProductCard product={product} onBread={p => setBreadProduct(p)} onAdd={handleAdd} onCombo={p => setComboProduct(p)} />
+                        <ProductCard product={product} onBread={p => setBreadProduct(p)} onAdd={handleAdd} onCombo={p => setComboProduct(p)} onSalada={p => setSaladaProduct(p)} />
                       </div>
                     ))}
                   </div>
@@ -555,6 +560,7 @@ export default function CardapioPage() {
       <BreadPickerModal product={breadProduct} onClose={() => setBreadProduct(null)} />
       <ComboPickerModal product={comboProduct} onClose={() => setComboProduct(null)} />
       <BowlBuilder open={bowlOpen} onClose={() => setBowlOpen(false)} />
+      <BowlBuilder open={!!saladaProduct} product={saladaProduct} onClose={() => setSaladaProduct(null)} />
       <IdentificationModal
         open={idModalOpen}
         onClose={() => setIdModalOpen(false)}
