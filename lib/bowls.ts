@@ -188,6 +188,28 @@ export const MOLHOS_AVULSOS = [
   { id: 'molho-ranch', nome: 'Molho ranch', preco: 3 },
 ]
 
+/**
+ * Tira do cardápio as opções que a loja desligou (ou que acabaram no estoque).
+ *
+ * Grupo que ficou sem nenhuma opção some: deixar "Escolha a base" na tela sem
+ * base nenhuma para escolher travaria o pedido num passo impossível. Pelo mesmo
+ * motivo o mínimo encolhe até caber no que sobrou.
+ */
+export function filtrarBowlConfig(
+  cfg: BowlConfig,
+  indisponivel: (grupoId: string, opcaoId: string) => boolean,
+): BowlConfig {
+  const grupos = cfg.grupos
+    .map((g) => ({ ...g, opcoes: g.opcoes.filter((o) => o.ativo !== false && !indisponivel(g.id, o.id)) }))
+    .filter((g) => g.opcoes.length > 0)
+    .map((g) => ({
+      ...g,
+      min: Math.min(g.min, g.opcoes.length),
+      max: g.permiteRepetir ? g.max : Math.min(g.max, g.opcoes.length),
+    }))
+  return { ...cfg, grupos }
+}
+
 // ─── Contas ──────────────────────────────────────────────────────────────────
 
 function mapaDeOpcoes(cfg: BowlConfig): Map<string, BowlOption> {
