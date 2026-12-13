@@ -25,11 +25,17 @@ export interface UnavailableItem {
 
 /**
  * Ids que não existem em PRODUCTS por construção: o "Monte Seu Sub" da tela do
- * cardápio (`monte-15cm`) e o sub montado sem produto de origem
- * (`sub-custom-15cm`). Valem pelos ingredientes, nunca pelo catálogo.
+ * cardápio (`monte-15cm`), o sub montado sem produto de origem
+ * (`sub-custom-15cm`) e a salada montada (`bowl-montado`). Valem pelos
+ * ingredientes, nunca pelo catálogo.
  */
 function isSyntheticId(productId: string): boolean {
-  return productId.startsWith('monte-') || productId.startsWith('sub-custom-')
+  // `bowl-montado` é a salada que o cliente monta: como o sub personalizado,
+  // ela não existe como produto no catálogo, e sem estar nesta lista a
+  // validação a tratava como item que saiu do cardápio e a tirava do carrinho.
+  return productId.startsWith('monte-')
+    || productId.startsWith('sub-custom-')
+    || productId.startsWith('bowl-')
 }
 
 /** Ingredientes da customização, achatados em chaves `categoria:key`. */

@@ -27,6 +27,7 @@ export function Footer() {
             {[
               { href: '/cardapio?cat=subs-15cm', label: 'Subs 15cm' },
               { href: '/cardapio?cat=subs-30cm', label: 'Subs 30cm' },
+              { href: '/cardapio?cat=saladas', label: 'Saladas' },
               { href: '/cardapio?cat=combos', label: 'Combos' },
               { href: '/cardapio?cat=bebidas', label: 'Bebidas' },
             ].map(l => (

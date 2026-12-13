@@ -1,5 +1,6 @@
 'use client'
 
+import { resumoBowl } from '@/lib/bowls'
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { Trash2, Plus, Minus, ShoppingBag, Tag, Truck, Store } from 'lucide-react'
@@ -138,6 +139,7 @@ export function CartPanel() {
                     <div className="flex-1 min-w-0">
                       <h4 className="font-bold text-gray-900 text-sm leading-tight">{item.name}</h4>
                       {item.customization && <p className="text-xs text-gray-600 mt-1 leading-relaxed">{customizationSummary(item.customization)}</p>}
+                      {item.bowl && <p className="text-xs text-gray-600 mt-1 leading-relaxed">{resumoBowl(item.bowl, ' · ')}</p>}
                       <div className="flex items-center justify-between mt-3">
                         <span className="text-brand font-black text-lg">{formatCurrency(item.price * item.quantity)}</span>
                         <div className="flex items-center gap-2">

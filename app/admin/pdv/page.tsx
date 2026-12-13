@@ -62,6 +62,7 @@ type DiscountType = "percentage" | "fixed"
  */
 const ROTULO_CATEGORIA: Record<string, string> = {
   "subs-15cm": "Subs 15cm",
+  saladas: "Saladas",
   "subs-30cm": "Subs 30cm",
   cookies: "Cookies",
   combos: "Combos",
@@ -69,7 +70,7 @@ const ROTULO_CATEGORIA: Record<string, string> = {
 }
 
 /** Ordem preferida; o que não estiver aqui vai para o fim, em ordem alfabética. */
-const ORDEM_CATEGORIA = ["subs-15cm", "subs-30cm", "combos", "cookies", "bebidas"]
+const ORDEM_CATEGORIA = ["subs-15cm", "subs-30cm", "saladas", "combos", "cookies", "bebidas"]
 
 const PAYMENTS: { key: PaymentMethod; label: string; icon: React.ElementType }[] = [
   { key: "dinheiro", label: "Dinheiro", icon: Banknote },

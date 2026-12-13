@@ -1,5 +1,6 @@
 "use client"
 
+import { resumoBowl } from "@/lib/bowls"
 import { useEffect, useMemo, useRef, useState } from "react"
 import { Search, ChevronLeft, ChevronRight, Eye, MapPin, Phone, FileText, Inbox, Trash2, Bell, Wifi, WifiOff, Printer, Copy, Check } from "lucide-react"
 import { Card } from "@/components/ui/card"
@@ -168,9 +169,11 @@ const _extraNames = new Map(MENU.extras.map((e) => [e.key, e.name]))
 function buildItemDetails(item: CartItem): string[] {
   const lines: string[] = []
   const prod = _prodById.get(item.productId)
-  if (prod && (prod.category === "subs-15cm" || prod.category === "subs-30cm") && prod.description) {
+  if (prod && (prod.category === "subs-15cm" || prod.category === "subs-30cm" || prod.category === "saladas") && prod.description) {
     lines.push(`Ingredientes: ${prod.description}`)
   }
+  // Salada montada: uma linha por grupo escolhido.
+  if (item.bowl) lines.push(...resumoBowl(item.bowl).split("\n"))
   const c = item.customization
   if (c) {
     if (c.bread) lines.push(`Pão: ${_breadNames.get(c.bread) ?? c.bread}`)

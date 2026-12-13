@@ -20,6 +20,8 @@ export interface SubCustomization {
   notes?: string
 }
 
+import type { BowlPedido } from '@/lib/bowls'
+
 export interface Product {
   id: string
   name: string
@@ -28,7 +30,7 @@ export interface Product {
   promoPrice?: number   // preço promocional (quando definido e menor que price)
   image: string
   imageUrl?: string
-  category: 'subs-15cm' | 'subs-30cm' | 'combos' | 'bebidas' | 'cookies'
+  category: 'subs-15cm' | 'subs-30cm' | 'saladas' | 'combos' | 'bebidas' | 'cookies'
   active: boolean
   badge?: { label: string; color: string }
   /** Itens que compõem o combo (padrão: cookie + refri quando category === 'combos') */
@@ -47,6 +49,8 @@ export interface CartItem {
   price: number
   quantity: number
   customization?: SubCustomization
+  /** Escolhas do bowl montado ou da salada pronta, quando for uma salada. */
+  bowl?: BowlPedido
   notes?: string
   image: string
 }
@@ -257,6 +261,25 @@ export const PRODUCTS: Product[] = [
   { id: 'guarana-600',       name: 'Guaraná Antarctica 600ml',           description: 'Refrigerante Guaraná Antarctica garrafa 600ml',          price: 11.0, image: '🥤', imageUrl: '/guarana-600.png',       category: 'bebidas', active: true },
   { id: 'guarana-zero-600',  name: 'Guaraná Antarctica Zero 600ml',      description: 'Refrigerante Guaraná Antarctica Zero garrafa 600ml',     price: 11.0, image: '🥤', imageUrl: '/guarana-zero-600.png',  category: 'bebidas', active: true },
   { id: 'h2oh-limoneto',     name: 'H2OH Limoneto 500ml',                description: 'H2OH sabor Limoneto 500ml',                              price: 11.0, image: '🥤', imageUrl: '/h2oh.png',              category: 'bebidas', active: true },
+  // ── Saladas (bowls) ─────────────────────────────────────────────────────────
+  // Acompanham um potinho de molho à escolha, incluído no preço.
+  {
+    id: 'salada-salmao-fresh', name: 'Salada Salmão Fresh',
+    description: 'Alface americana, 150g de salmão em cubos, batata rústica, tomate-cereja, brócolis, cenoura, castanha de caju e gergelim. Acompanha 1 potinho de molho à escolha.',
+    price: 35.9, image: '🥗', category: 'saladas', active: true,
+    badge: { label: '⭐ Destaque', color: 'bg-amber-500' },
+  },
+  {
+    id: 'salada-tilapia-premium', name: 'Salada Tilápia Premium',
+    description: 'Alface americana, 150g de tilápia grelhada, ovos de codorna, batata rústica, cebola roxa, cenoura, tomate-cereja e provolone. Acompanha 1 potinho de molho à escolha.',
+    price: 29.9, image: '🥗', category: 'saladas', active: true,
+  },
+  {
+    id: 'salada-frango-tropical', name: 'Salada Frango Tropical',
+    description: 'Alface americana, 150g de frango grelhado, mandioca cozida, manga, tomate-cereja, palmito, chips de abóbora e gergelim. Acompanha 1 potinho de molho à escolha.',
+    price: 25.9, image: '🥗', category: 'saladas', active: true,
+    badge: { label: '🆕 Novo', color: 'bg-green-500' },
+  },
   { id: 'agua-sem-gas',      name: 'Água Mineral sem Gás 500ml',         description: 'Água mineral natural sem gás 500ml',                     price: 5.0,  image: '💧', imageUrl: '/agua-sem-gas.png',      category: 'bebidas', active: true },
   { id: 'agua-com-gas',      name: 'Água Mineral com Gás 500ml',         description: 'Água mineral com gás 500ml',                             price: 5.0,  image: '💧', imageUrl: '/agua-com-gas.png',      category: 'bebidas', active: true },
   { id: 'suco-manga',        name: 'Suco Del Valle Manga 290ml',         description: 'Suco Del Valle sabor Manga 290ml',                       price: 7.5,  image: '🧃', imageUrl: '/suco-manga.png',        category: 'bebidas', active: true },

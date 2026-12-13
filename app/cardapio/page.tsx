@@ -8,6 +8,7 @@ import { Header } from '@/components/layout/header'
 import { Footer } from '@/components/layout/footer'
 import { useCart } from '@/contexts/cart-context'
 import { PRODUCTS, formatCurrency, effectivePrice, type Product } from '@/lib/data'
+import { BOWL_BUILDER } from '@/lib/bowls'
 import { fetchDisabledProducts } from '@/lib/products-availability'
 import { fetchProductOverrides, materializeCustomProducts, type OverridesMap } from '@/lib/product-overrides'
 import { fetchPromotions, applyPromotions, activePromotions, formatHour, type Promotion } from '@/lib/promotions'
@@ -17,12 +18,14 @@ import { IdentificationModal } from '@/components/cart/IdentificationModal'
 const SandwichBuilder = dynamic(() => import('@/components/builder/sandwich-builder').then(m => ({ default: m.SandwichBuilder })), { ssr: false })
 const BreadPickerModal = dynamic(() => import('@/components/builder/bread-picker-modal').then(m => ({ default: m.BreadPickerModal })), { ssr: false })
 const ComboPickerModal = dynamic(() => import('@/components/builder/combo-picker-modal').then(m => ({ default: m.ComboPickerModal })), { ssr: false })
+const BowlBuilder = dynamic(() => import('@/components/builder/bowl-builder').then(m => ({ default: m.BowlBuilder })), { ssr: false })
 
 const CATS = [
   { key: 'all',       label: 'Tudo',          count: PRODUCTS.filter(p => p.active).length },
   { key: 'monte',     label: 'Monte Seu Sub', count: 2 },
   { key: 'subs-15cm', label: 'Subs 15cm',     count: PRODUCTS.filter(p => p.active && p.category === 'subs-15cm').length },
   { key: 'subs-30cm', label: 'Subs 30cm',     count: PRODUCTS.filter(p => p.active && p.category === 'subs-30cm').length },
+  { key: 'saladas',   label: 'Saladas',       count: PRODUCTS.filter(p => p.active && p.category === 'saladas').length + 1 },
   { key: 'cookies',   label: 'Cookies',       count: PRODUCTS.filter(p => p.active && p.category === 'cookies').length },
   { key: 'combos',    label: 'Combos',        count: PRODUCTS.filter(p => p.active && p.category === 'combos').length },
   { key: 'bebidas',   label: 'Bebidas',       count: PRODUCTS.filter(p => p.active && p.category === 'bebidas').length },
@@ -144,6 +147,7 @@ export default function CardapioPage() {
   const [builderProduct, setBuilderProduct] = useState<Product | undefined>()
   const [builderOpen, setBuilderOpen] = useState(false)
   const [breadProduct, setBreadProduct] = useState<Product | null>(null)
+  const [bowlOpen, setBowlOpen] = useState(false)
   const [promotions, setPromotions] = useState<Promotion[]>([])
   const [agora, setAgora] = useState(() => new Date())
   const [comboProduct, setComboProduct] = useState<Product | null>(null)
@@ -194,6 +198,7 @@ export default function CardapioPage() {
   }, [])
 
   const showMonte = active === 'all' || active === 'monte'
+  const showSaladas = active === 'all' || active === 'saladas'
   const filtered = useMemo(() => {
     if (active === 'monte') return []
     let list = effectiveProducts.filter(p => p.active && !disabledProducts.has(p.id))
@@ -325,7 +330,7 @@ export default function CardapioPage() {
             {search && <> para <span className="font-bold text-white/60">&ldquo;{search}&rdquo;</span></>}
           </p>
 
-          {(showMonte || filtered.length > 0) ? (
+          {(showMonte || showSaladas || filtered.length > 0) ? (
             <div className="space-y-8">
               {/* Lanche do Dia — produtos com preço promocional */}
               {active === 'all' && !search && promoProducts.length > 0 && (
@@ -419,6 +424,51 @@ export default function CardapioPage() {
                 </div>
               )}
 
+              {/* Saladas */}
+              {showSaladas && (
+                <div>
+                  <h2 className="text-[11px] font-bold text-brand uppercase tracking-[0.2em] mb-4">Saladas</h2>
+                  <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3.5">
+                    {/* O montador vem primeiro: é a porta de entrada da linha,
+                        e quem quer salada pronta reconhece a dela logo ao lado. */}
+                    <div className="h-full animate-slide-up">
+                      <button
+                        type="button"
+                        onClick={() => setBowlOpen(true)}
+                        className="group h-full w-full flex flex-col bg-navy-surface rounded-2xl overflow-hidden border-2 border-brand/30 hover:border-brand/70 hover:shadow-[0_0_40px_rgba(238,92,19,0.15)] transition-all duration-300 text-left"
+                      >
+                        <div className="relative aspect-[4/3] overflow-hidden bg-navy-deep flex items-center justify-center">
+                          <span className="text-6xl" aria-hidden>🥗</span>
+                          <span className="absolute top-3 left-3 bg-brand text-white text-[10px] font-bold tracking-wide uppercase px-2.5 py-1 rounded-full">
+                            Personalize
+                          </span>
+                        </div>
+                        <div className="p-4 flex flex-col flex-1">
+                          <h3 className="font-bold text-white text-[14px] leading-snug mb-1">Monte sua salada</h3>
+                          <p className="text-white/35 text-[12px] leading-relaxed line-clamp-2 flex-1">
+                            Escolha a base, os ingredientes, a proteína e o molho — do seu jeito
+                          </p>
+                          <div className="flex items-center justify-between mt-4 pt-3.5 border-t border-white/6">
+                            <div>
+                              <p className="text-[9px] text-white/25 font-medium uppercase tracking-wider mb-0.5">a partir de</p>
+                              <p className="text-[17px] font-black text-white">{formatCurrency(BOWL_BUILDER.precoBase)}</p>
+                            </div>
+                            <span className="text-[12px] font-bold bg-brand text-white px-3 py-1.5 rounded-lg group-hover:bg-brand-hover transition-colors">
+                              Montar
+                            </span>
+                          </div>
+                        </div>
+                      </button>
+                    </div>
+                    {filtered.filter(p => p.category === 'saladas').map((product, i) => (
+                      <div key={product.id} className="h-full animate-slide-up" style={{ animationDelay: `${Math.min((i + 1) * 0.04, 0.25)}s` }}>
+                        <ProductCard product={product} onBread={p => setBreadProduct(p)} onAdd={handleAdd} onCombo={p => setComboProduct(p)} />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               {/* Cookies */}
               {filtered.filter(p => p.category === 'cookies').length > 0 && (
                 <div>
@@ -504,6 +554,7 @@ export default function CardapioPage() {
       <SandwichBuilder product={builderProduct} open={builderOpen} onClose={() => setBuilderOpen(false)} />
       <BreadPickerModal product={breadProduct} onClose={() => setBreadProduct(null)} />
       <ComboPickerModal product={comboProduct} onClose={() => setComboProduct(null)} />
+      <BowlBuilder open={bowlOpen} onClose={() => setBowlOpen(false)} />
       <IdentificationModal
         open={idModalOpen}
         onClose={() => setIdModalOpen(false)}

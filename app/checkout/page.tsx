@@ -1,5 +1,6 @@
 'use client'
 
+import { resumoBowl } from '@/lib/bowls'
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
@@ -480,6 +481,7 @@ export default function CheckoutPage() {
                       <div className="flex-1 min-w-0">
                         <p className="font-medium text-white text-sm leading-tight">{item.name}</p>
                         {item.customization && <p className="text-xs text-white/30 truncate">{customizationLabel(item.customization)}</p>}
+                        {item.bowl && <p className="text-xs text-white/30 truncate">{resumoBowl(item.bowl, ' · ')}</p>}
                         <p className="text-xs text-white/30">x{item.quantity}</p>
                       </div>
                       <div className="text-sm font-semibold text-white/70 shrink-0">{formatCurrency(item.price * item.quantity)}</div>

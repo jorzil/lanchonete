@@ -27,10 +27,11 @@ function mergeOverrides(base: Product[], overrides: OverridesMap): ProductWithCo
   ]
 }
 
-const CATEGORIES: Product["category"][] = ["subs-15cm", "subs-30cm", "combos", "cookies", "bebidas"]
+const CATEGORIES: Product["category"][] = ["subs-15cm", "subs-30cm", "saladas", "combos", "cookies", "bebidas"]
 
 const CATEGORY_LABELS: Record<Product["category"], string> = {
   "subs-15cm": "Subs 15cm",
+  saladas: "Saladas",
   "subs-30cm": "Subs 30cm",
   combos:   "Combos",
   cookies:  "Cookies",
@@ -39,6 +40,7 @@ const CATEGORY_LABELS: Record<Product["category"], string> = {
 
 const CATEGORY_COLORS: Record<Product["category"], string> = {
   "subs-15cm": "bg-orange-100 text-orange-700",
+  saladas: "bg-lime-100 text-lime-700",
   "subs-30cm": "bg-amber-100 text-amber-700",
   combos:      "bg-blue-100 text-blue-700",
   cookies:     "bg-yellow-100 text-yellow-700",

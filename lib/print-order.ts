@@ -117,8 +117,19 @@ export function generateReceiptHTML(order: Order, settings: PrintSettings): stri
     let note = ''
     // Subs prontos: lista os ingredientes que vêm de fábrica (descrição do produto)
     const prod = PRODUCT_BY_ID.get(item.productId)
-    if (prod && (prod.category === 'subs-15cm' || prod.category === 'subs-30cm') && prod.description) {
+    if (prod && (prod.category === 'subs-15cm' || prod.category === 'subs-30cm' || prod.category === 'saladas') && prod.description) {
       base.push(`Ingredientes: ${prod.description}`)
+    }
+    // Salada: cada grupo numa linha, e o que é pago vai em destaque para a
+    // cozinha não esquecer o que foi cobrado à parte.
+    if (item.bowl) {
+      for (const g of item.bowl.grupos) {
+        const contagem = new Map<string, number>()
+        for (const i of g.itens) contagem.set(i.nome, (contagem.get(i.nome) ?? 0) + 1)
+        const texto = [...contagem].map(([nome, n]) => (n > 1 ? `${n}x ${nome}` : nome)).join(', ')
+        if (g.itens.some((i) => i.preco > 0)) extrasLinhas.push(`${g.grupo.toUpperCase()}: ${texto}`)
+        else base.push(`${g.grupo}: ${texto}`)
+      }
     }
     if (item.customization) {
       const c = item.customization

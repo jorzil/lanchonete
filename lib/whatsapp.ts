@@ -1,4 +1,5 @@
 import type { CartItem, Order } from '@/lib/data'
+import { resumoBowl } from '@/lib/bowls'
 import { MENU, formatCurrency } from '@/lib/data'
 
 export const WHATSAPP_NUMBER = '5533984619205'
@@ -52,6 +53,10 @@ export function generateOrderMessage(order: Order): string {
     lines.push(`\n*${index + 1}. ${item.name}* (x${item.quantity})`)
     if (item.notes) {
       lines.push(`   🥖 ${item.notes}`)
+    }
+    // Salada montada: as escolhas do cliente, grupo por grupo.
+    if (item.bowl) {
+      for (const linha of resumoBowl(item.bowl).split('\n')) lines.push(`   🥗 ${linha}`)
     }
     if (item.customization) {
       const c = item.customization
@@ -118,6 +123,9 @@ export function formatCartForWhatsApp(items: CartItem[], total: number, address?
   lines.push('*ITENS:*')
   items.forEach((item) => {
     lines.push(`• ${item.name} x${item.quantity} — ${formatCurrency(item.price * item.quantity)}`)
+    if (item.bowl) {
+      for (const linha of resumoBowl(item.bowl).split('\n')) lines.push(`  🥗 ${linha}`)
+    }
     if (item.customization) {
       const c = item.customization
       lines.push(`  Tamanho: ${c.size}`)
